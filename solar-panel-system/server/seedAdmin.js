@@ -1,0 +1,30 @@
+const dns = require("dns");
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
+
+const mongoose = require("mongoose");
+require("dotenv").config();
+const User = require("./models/User");
+
+(async () => {
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
+    const email = (process.env.ADMIN_EMAIL || "admin@solar.com").toLowerCase();
+
+    const exists = await User.findOne({ email });
+    if (exists) {
+      console.log("Admin already exists:", email);
+    } else {
+      await User.create({
+        name: process.env.ADMIN_NAME || "Admin",
+        email,
+        password: process.env.ADMIN_PASSWORD || "Admin@12345",
+        role: "admin",
+      });
+      console.log("Admin created:", email);
+    }
+  } catch (err) {
+    console.error("Seed error:", err.message);
+  } finally {
+    await mongoose.disconnect();
+  }
+})();
